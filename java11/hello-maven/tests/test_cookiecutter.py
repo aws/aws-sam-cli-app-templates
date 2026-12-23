@@ -32,9 +32,8 @@ def test_app_content(cookies):
     contents = (
         "package helloword",
         "class App implements RequestHandler<Object, Object>",
-        "https://checkip.amazonaws.com",
+        "getSourceIp",
         "return new GatewayResponse",
-        "getPageContents",
     )
 
     for content in contents:

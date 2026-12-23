@@ -1,12 +1,7 @@
 package helloworld;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
@@ -25,24 +20,18 @@ public class App implements RequestHandler<APIGatewayProxyRequestEvent, APIGatew
 
         APIGatewayProxyResponseEvent response = new APIGatewayProxyResponseEvent()
                 .withHeaders(headers);
-        try {
-            final String pageContents = this.getPageContents("https://checkip.amazonaws.com");
-            String output = String.format("{ \"message\": \"hello world\", \"location\": \"%s\" }", pageContents);
-
-            return response
-                    .withStatusCode(200)
-                    .withBody(output);
-        } catch (IOException e) {
-            return response
-                    .withBody("{}")
-                    .withStatusCode(500);
-        }
+        String output = String.format("{ \"message\": \"hello world\", \"location\": \"%s\" }", getSourceIp(input));
+        return response
+                .withStatusCode(200)
+                .withBody(output);
     }
 
-    private String getPageContents(String address) throws IOException{
-        URL url = new URL(address);
-        try(BufferedReader br = new BufferedReader(new InputStreamReader(url.openStream()))) {
-            return br.lines().collect(Collectors.joining(System.lineSeparator()));
+    private String getSourceIp(APIGatewayProxyRequestEvent input) {
+        if (input == null || input.getRequestContext() == null
+                || input.getRequestContext().getIdentity() == null
+                || input.getRequestContext().getIdentity().getSourceIp() == null) {
+            return "unknown";
         }
+        return input.getRequestContext().getIdentity().getSourceIp();
     }
 }

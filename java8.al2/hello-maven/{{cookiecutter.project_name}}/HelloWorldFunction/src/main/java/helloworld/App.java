@@ -1,12 +1,7 @@
 package helloworld;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.io.IOException;
-import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
@@ -20,19 +15,23 @@ public class App implements RequestHandler<Object, Object> {
         Map<String, String> headers = new HashMap<>();
         headers.put("Content-Type", "application/json");
         headers.put("X-Custom-Header", "application/json");
-        try {
-            final String pageContents = this.getPageContents("https://checkip.amazonaws.com");
-            String output = String.format("{ \"message\": \"hello world\", \"location\": \"%s\" }", pageContents);
-            return new GatewayResponse(output, headers, 200);
-        } catch (IOException e) {
-            return new GatewayResponse("{}", headers, 500);
-        }
+        String output = String.format("{ \"message\": \"hello world\", \"location\": \"%s\" }", getSourceIp(input));
+        return new GatewayResponse(output, headers, 200);
     }
 
-    private String getPageContents(String address) throws IOException{
-        URL url = new URL(address);
-        try(BufferedReader br = new BufferedReader(new InputStreamReader(url.openStream()))) {
-            return br.lines().collect(Collectors.joining(System.lineSeparator()));
+    private String getSourceIp(Object input) {
+        if (!(input instanceof Map)) {
+            return "unknown";
         }
+        Object requestContext = ((Map<?, ?>) input).get("requestContext");
+        if (!(requestContext instanceof Map)) {
+            return "unknown";
+        }
+        Object identity = ((Map<?, ?>) requestContext).get("identity");
+        if (!(identity instanceof Map)) {
+            return "unknown";
+        }
+        Object sourceIp = ((Map<?, ?>) identity).get("sourceIp");
+        return sourceIp instanceof String ? (String) sourceIp : "unknown";
     }
 }
